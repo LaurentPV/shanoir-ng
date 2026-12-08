@@ -317,9 +317,23 @@ public class ExecutionServiceImpl implements ExecutionService {
                 .bodyValue(execution)
                 .retrieve()
                 .bodyToMono(VipExecutionDTO.class).onErrorResume(e -> {
-                    ErrorModel model = new ErrorModel(HttpStatus.SERVICE_UNAVAILABLE.value(), "Can't create execution [" + execution.getName() + "] through VIP API", e.getMessage());
+                    ErrorModel model = new ErrorModel(HttpStatus.SERVICE_UNAVAILABLE.value(), "Can't create execution [" + execution.getName() + "] through VIP API", vipErrorDetails(e));
                     return Mono.error(new RestServiceException(e, model));
                 });
+    }
+
+    /**
+     * In case VIP refused the request:
+     * keep the body of the VIP answer, which carries its error code and message.
+     */
+    static String vipErrorDetails(Throwable e) {
+        if (e instanceof WebClientResponseException responseException) {
+            String body = responseException.getResponseBodyAsString();
+            if (!body.isBlank()) {
+                return responseException.getMessage() + " : " + body;
+            }
+        }
+        return e.getMessage();
     }
 
     /**
