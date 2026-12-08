@@ -24,7 +24,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
@@ -53,32 +52,44 @@ public class PipelineServiceImpl implements PipelineService {
 
         return webClient.get()
             .uri(vipUrl + vipPipelineUri)
-            .headers(headers -> ((HttpHeaders) headers).addAll(utils.getUserHttpHeaders()))
+            .headers(headers -> headers.addAll(utils.getUserHttpHeaders()))
             .retrieve()
-            .onStatus(HttpStatusCode::is4xxClientError, response -> {
-                if (response.statusCode().equals(HttpStatus.UNAUTHORIZED)) {
-                    LOG.error("Unauthorized, current user {} can not request VIP API", username);
-                    return Mono.empty();
-                }
-                return Mono.error(new ResultHandlerException("Can't get pipelines descriptions from VIP API", null));
-            })
+            .onStatus(status -> status.value() == HttpStatus.UNAUTHORIZED.value(), response -> unauthorized(username))
+            .onStatus(HttpStatusCode::is4xxClientError, response ->
+                Mono.error(new ResultHandlerException("Can't get pipelines descriptions from VIP API", null)))
             .bodyToMono(String.class)
-            .onErrorResume(e -> {
-                ErrorModel model = new ErrorModel(HttpStatus.SERVICE_UNAVAILABLE.value(), "Can't get pipelines descriptions from VIP API", e.getMessage());
-                return Mono.error(new RestServiceException(e, model));
-            });
+            .onErrorResume(e -> serviceUnavailable(e, "Can't get pipelines descriptions from VIP API"));
     }
 
     public Mono<String> getPipeline(String identifier, String version) {
+        String username = KeycloakUtil.getTokenUserName();
         String url = vipUrl + vipPipelineUri + "/" + identifier + "/" + version;
         return webClient.get()
             .uri(url)
             .headers(headers -> headers.addAll(utils.getUserHttpHeaders()))
             .retrieve()
+            .onStatus(status -> status.value() == HttpStatus.UNAUTHORIZED.value(), response -> unauthorized(username))
             .bodyToMono(String.class)
-            .onErrorResume(e -> {
-                ErrorModel model = new ErrorModel(HttpStatus.SERVICE_UNAVAILABLE.value(), "Can't get pipeline [" + identifier + "/" + version + "] description from VIP API", e.getMessage());
-                return Mono.error(new RestServiceException(e, model));
-            });
+            .onErrorResume(e -> serviceUnavailable(e, "Can't get pipeline [" + identifier + "/" + version + "] description from VIP API"));
+    }
+
+    /**
+     * VIP refused the user token (e.g. Keycloak issuer not trusted by VIP, or no VIP account
+     * matching the user). Answered as 403 and not 401, so that the front does not take it as an
+     * expired Shanoir session.
+     */
+    private Mono<RestServiceException> unauthorized(String username) {
+        LOG.error("Unauthorized, current user {} can not request VIP API", username);
+        ErrorModel model = new ErrorModel(HttpStatus.FORBIDDEN.value(),
+                "Your account is not authorized to use VIP (" + vipUrl + "). Please contact your Shanoir administrator.");
+        return Mono.error(new RestServiceException(model));
+    }
+
+    private Mono<String> serviceUnavailable(Throwable e, String message) {
+        if (e instanceof RestServiceException) {
+            return Mono.error(e);
+        }
+        ErrorModel model = new ErrorModel(HttpStatus.SERVICE_UNAVAILABLE.value(), message, e.getMessage());
+        return Mono.error(new RestServiceException(e, model));
     }
 }

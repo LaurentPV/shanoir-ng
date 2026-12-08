@@ -42,8 +42,9 @@ export class PipelinesComponent implements OnInit {
     ngOnInit(): void {
         this.pipelineService.listPipelines().then(
             (pipelines: Pipeline[]) => {
-                this.pipelines = pipelines;
-                this.pipelineGroups = this.groupByName(pipelines);
+                // VIP may answer without any body: show an empty list instead of failing
+                this.pipelines = pipelines ?? [];
+                this.pipelineGroups = this.groupByName(this.pipelines);
             }
         )
     }
