@@ -47,7 +47,7 @@ public class UploadFromTableActionListener implements ActionListener {
 
     private static final Logger LOG = LoggerFactory.getLogger(UploadFromTableActionListener.class);
 
-    private static SimpleDateFormat dicomStudyDateFormat = new SimpleDateFormat("yyyymmdd");
+    private static SimpleDateFormat dicomStudyDateFormat = new SimpleDateFormat("yyyyMMdd");
 
     private static SimpleDateFormat birthDateFormat = new SimpleDateFormat("dd/MM/yyyy");
 
