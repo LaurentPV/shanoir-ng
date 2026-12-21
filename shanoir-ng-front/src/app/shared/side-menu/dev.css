@@ -1,5 +1,6 @@
 :host {  
     --instance-name: "DEV";
     --instance-color: darkgreen;
+    --instance-display: inline-flex;
     --user-color: darkgreen;
 }

@@ -1,8 +1,9 @@
-:host { display: inline-block; font-size: 14px; font-weight: bold; color: white; }
-.instance-frame { display: inline-block; padding: 4px 10px 0; position: relative; z-index: 1; }
-.instance-frame::after { content: ""; position: absolute; left: -15px; right: 15px; top: 0; bottom: 0;
-    display: inline-block; transform: skewX(45deg); z-index: -1; }
-.instance-frame::before { content: ""; position: absolute; left: 15px; right: -15px; top: 0; bottom: 0;
-    display: inline-block; transform: skewX(-45deg); z-index: -1; }
-.instance-frame, .instance-frame::after, .instance-frame::before { background-color: var(--instance-color); border-radius: 2px; }
+/* Same colors as the blocks of the home page: background tinted with 12% of the color, full color
+   for the mark, dark grey text (readable whatever SHANOIR_INSTANCE_COLOR is). */
+:host { display: var(--instance-display, inline-flex); max-width: 100%; font-size: 13px; font-weight: bold; }
+.instance-frame { display: var(--instance-display, inline-flex); align-items: center; gap: 8px; max-width: 100%; box-sizing: border-box;
+    padding: 5px 14px; border-radius: 16px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    background-color: color-mix(in srgb, var(--instance-color) 12%, white); color: var(--very-dark-grey); }
+.instance-frame::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background-color: var(--instance-color); }
+.instance-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .instance-name::after { content: var(--instance-name); }

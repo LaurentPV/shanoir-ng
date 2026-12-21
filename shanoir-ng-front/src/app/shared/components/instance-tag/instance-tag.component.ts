@@ -15,7 +15,7 @@ import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 /**
  * Name of the shanoir instance, in the instance color.
- * Both come from the --instance-name and --instance-color css variables
+ * Both come from the --instance-name, --instance-color and --instance-display css variables
  * (set by nginx from SHANOIR_INSTANCE_NAME and SHANOIR_INSTANCE_COLOR).
  */
 @Component({

@@ -12,9 +12,6 @@ You should have received a copy of the GNU General Public License
 along with this program. If not, see https://www.gnu.org/licenses/gpl-3.0.html
 -->
 
-<div class="instance">
-    <instance-tag></instance-tag>
-</div>
 <div class="logo">
     @if (isAuthenticated()) {
         <a [routerLink]="['/home']">
@@ -24,6 +21,9 @@ along with this program. If not, see https://www.gnu.org/licenses/gpl-3.0.html
     @if (!isAuthenticated()) {
         <img [src]="shanoirLogoUrl" alt="Shanoir logo" />
     }
+</div>
+<div class="instance">
+    <instance-tag></instance-tag>
 </div>
 
 @if (isAuthenticated()) {

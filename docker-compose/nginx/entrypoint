@@ -132,13 +132,16 @@ configure_instance()
 {
 	local user_color="${SHANOIR_INSTANCE_COLOR:-#813371}"
 
-	local instance_color="transparent"
+	# the badge with the name of the instance is hidden when there is no name
+	local instance_color="${SHANOIR_INSTANCE_COLOR:-var(--color-a)}"
+	local instance_display="none"
 	if [ -n "$SHANOIR_INSTANCE_NAME" ] ; then
-		instance_color="$user_color"
+		instance_display="inline-flex"
 	fi
 
 	sed -i "s\"SHANOIR_INSTANCE_NAME\"$SHANOIR_INSTANCE_NAME\"g
 		s/SHANOIR_INSTANCE_COLOR/$instance_color/g
+		s/SHANOIR_INSTANCE_DISPLAY/$instance_display/g
 		s/SHANOIR_USER_COLOR/$user_color/g
 		" /etc/nginx/html/assets/css/common.css /etc/nginx/html/styles*.css /etc/nginx/html/assets/env.js
 }
