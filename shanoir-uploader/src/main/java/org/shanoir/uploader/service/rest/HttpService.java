@@ -28,6 +28,8 @@ import org.apache.hc.client5.http.classic.methods.HttpDelete;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.classic.methods.HttpPost;
 import org.apache.hc.client5.http.classic.methods.HttpPut;
+import org.apache.hc.client5.http.config.ConnectionConfig;
+import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder;
 import org.apache.hc.client5.http.impl.auth.BasicAuthCache;
 import org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider;
@@ -49,6 +51,7 @@ import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.apache.hc.core5.http.ssl.TLS;
 import org.apache.hc.core5.ssl.SSLContexts;
 import org.apache.hc.core5.ssl.TrustStrategy;
+import org.apache.hc.core5.util.Timeout;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.shanoir.uploader.ShUpOnloadConfig;
@@ -84,11 +87,20 @@ public class HttpService {
 
     private static final String BOUNDARY = "--import_dicom_shanoir--";
 
+    // Timeouts of the proxy test only.
+    private static final Timeout PROXY_TEST_CONNECT_TIMEOUT = Timeout.ofSeconds(10);
+
+    private static final Timeout PROXY_TEST_RESPONSE_TIMEOUT = Timeout.ofSeconds(20);
+
     private CloseableHttpClient httpClient;
 
     private HttpClientContext context;
 
     private ShanoirUploaderServiceClient client;
+
+    private ConnectionConfig connectionConfig = ConnectionConfig.DEFAULT;
+
+    private RequestConfig requestConfig = RequestConfig.DEFAULT;
 
     public HttpService(ShanoirUploaderServiceClient client) {
         try {
@@ -99,8 +111,19 @@ public class HttpService {
         }
     }
 
+    /**
+     * Used for the proxy test, before the user is logged in. The timeouts guarantee that the test
+     * always ends, so that the proxy configuration can be displayed if the proxy does not answer.
+     */
     public HttpService(String url) {
         try {
+            connectionConfig = ConnectionConfig.custom()
+                    .setConnectTimeout(PROXY_TEST_CONNECT_TIMEOUT)
+                    .setSocketTimeout(PROXY_TEST_RESPONSE_TIMEOUT)
+                    .build();
+            requestConfig = RequestConfig.custom()
+                    .setResponseTimeout(PROXY_TEST_RESPONSE_TIMEOUT)
+                    .build();
             httpClient = buildHttpClient(url);
         } catch (Exception e) {
             LOG.error(e.getMessage(), e);
@@ -341,12 +364,14 @@ public class HttpService {
                     .setMaxConnTotal(500)
                     .setMaxConnPerRoute(500)
                     .setSSLSocketFactory(sslSocketFactory)
+                    .setDefaultConnectionConfig(connectionConfig)
                     .build();
         if (proxyHost != null && credentialsProvider != null) {
             final DefaultProxyRoutePlanner routePlanner = new DefaultProxyRoutePlanner(proxyHost);
             final CloseableHttpClient httpClient = HttpClients.custom()
                     .setConnectionManager(connectionManager)
                     .setConnectionManagerShared(true)
+                    .setDefaultRequestConfig(requestConfig)
                     .setRoutePlanner(routePlanner)
                     .setDefaultCredentialsProvider(credentialsProvider)
                     .setProxy(proxyHost)
@@ -361,6 +386,7 @@ public class HttpService {
                 final CloseableHttpClient httpClient = HttpClients.custom()
                         .setConnectionManager(connectionManager)
                         .setConnectionManagerShared(true)
+                        .setDefaultRequestConfig(requestConfig)
                         .setRoutePlanner(routePlanner)
                         .setProxy(proxyHost)
                         .build();
@@ -372,6 +398,7 @@ public class HttpService {
                 final CloseableHttpClient httpClient = HttpClients.custom()
                         .setConnectionManager(connectionManager)
                         .setConnectionManagerShared(true)
+                        .setDefaultRequestConfig(requestConfig)
                         .build();
                 LOG.debug("CloseableHttpClient created without proxyHost"
                         + " and without a credentialsProvider.");
