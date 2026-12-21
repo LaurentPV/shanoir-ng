@@ -277,6 +277,9 @@ public final class Util {
      */
     public static void encryptPasswordAndCopyPropertiesFile(File shanoirUploaderFolder, Properties propertyObject,
             String propertyFile, final String passwordPropertyName) {
+        // Only the file gets the encrypted password: the application keeps using the clear one in memory
+        final Properties propertiesToStore = new Properties();
+        propertiesToStore.putAll(propertyObject);
         final String clearPassword = propertyObject.getProperty(passwordPropertyName);
         if (clearPassword != null && !clearPassword.isEmpty()) {
             final String encryptedPassword = ShUpConfig.encryption.cryptEncryptedString(clearPassword);
@@ -285,13 +288,13 @@ public final class Util {
                         + "' could not be encrypted, properties file '" + propertyFile + "' was not written.");
                 return;
             }
-            propertyObject.setProperty(passwordPropertyName, encryptedPassword);
+            propertiesToStore.setProperty(passwordPropertyName, encryptedPassword);
         } else {
-            propertyObject.setProperty(passwordPropertyName, "");
+            propertiesToStore.setProperty(passwordPropertyName, "");
         }
         final File propertiesFile = new File(shanoirUploaderFolder, propertyFile);
         try (OutputStream out = new FileOutputStream(propertiesFile)) {
-            propertyObject.store(out, "Configuration");
+            propertiesToStore.store(out, "Configuration");
         } catch (IOException e) {
             LOG.error(e.getMessage(), e);
         }
