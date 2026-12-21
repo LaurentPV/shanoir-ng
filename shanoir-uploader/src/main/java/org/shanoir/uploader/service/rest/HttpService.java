@@ -21,7 +21,6 @@ import java.security.cert.X509Certificate;
 
 import javax.net.ssl.SSLContext;
 
-import org.apache.hc.client5.http.auth.AuthCache;
 import org.apache.hc.client5.http.auth.AuthScope;
 import org.apache.hc.client5.http.auth.UsernamePasswordCredentials;
 import org.apache.hc.client5.http.classic.methods.HttpDelete;
@@ -31,9 +30,7 @@ import org.apache.hc.client5.http.classic.methods.HttpPut;
 import org.apache.hc.client5.http.config.ConnectionConfig;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder;
-import org.apache.hc.client5.http.impl.auth.BasicAuthCache;
 import org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider;
-import org.apache.hc.client5.http.impl.auth.BasicScheme;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
@@ -298,7 +295,7 @@ public class HttpService {
                             new UsernamePasswordCredentials(serviceConfiguration.getProxyUser(),
                                     serviceConfiguration.getProxyPassword().toCharArray()));
                     LOG.debug("buildHttpClient: credentialsProvider build.");
-                    createHttpClientContext(proxyHost, credentialsProvider);
+                    createHttpClientContext(credentialsProvider);
                 }
                 LOG.debug("buildHttpClient: proxyHost (host+port) build.");
             // Only host is configured, so do not set port
@@ -311,7 +308,7 @@ public class HttpService {
                             new UsernamePasswordCredentials(serviceConfiguration.getProxyUser(),
                                     serviceConfiguration.getProxyPassword().toCharArray()));
                     LOG.debug("buildHttpClient: credentialsProvider build.");
-                    createHttpClientContext(proxyHost, credentialsProvider);
+                    createHttpClientContext(credentialsProvider);
                 }
                 LOG.debug("buildHttpClient: proxyHost (host) build.");
             } else {
@@ -323,17 +320,13 @@ public class HttpService {
 
     /**
      * Create and assign a HttpContext necessary only for proxy authentication.
+     * The credentials are sent when the proxy asks for them (407), with the scheme it asks for.
      *
-     * @param proxyHost
      * @param credentialsProvider
      */
-    private void createHttpClientContext(HttpHost proxyHost, BasicCredentialsProvider credentialsProvider) {
-        AuthCache authCache = new BasicAuthCache();
-        BasicScheme basicAuth = new BasicScheme();
-        authCache.put(proxyHost, basicAuth);
+    private void createHttpClientContext(BasicCredentialsProvider credentialsProvider) {
         HttpClientContext context = HttpClientContext.create();
         context.setCredentialsProvider(credentialsProvider);
-        context.setAuthCache(authCache);
         this.context = context;
         LOG.debug("createHttpClientContext: context created and assigned.");
     }
