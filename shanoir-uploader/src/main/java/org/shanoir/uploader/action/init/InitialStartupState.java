@@ -128,11 +128,36 @@ public class InitialStartupState implements State {
         }
         LOG.info("Start migrating properties from version " + previousVersion + " of ShUp.");
         copyPropertiesFile(shupFolder, ShUpConfig.shanoirUploaderFolder, ShUpConfig.LANGUAGE_PROPERTIES);
+        migrateRandomSeed(shupFolder);
         copyPropertiesFile(shupFolder, ShUpConfig.shanoirUploaderFolder, ShUpConfig.PROXY_PROPERTIES);
         copyPropertiesFile(shupFolder, ShUpConfig.shanoirUploaderFolder, ShUpConfig.DICOM_SERVER_PROPERTIES);
         LOG.info("Finished migrating properties from version " + previousVersion + " of ShUp: language, proxy, dicom_server.");
         Utils.deleteFolder(shupFolder);
         LOG.info("Folder " + shupFolder.getName() + " was successfully deleted.");
+    }
+
+    /**
+     * The proxy password is encrypted with the random seed: both have to come from the same
+     * previous version, otherwise the migrated password can not be decrypted anymore.
+     * Has to be called before proxy.properties is copied, and before the previous folder is deleted.
+     */
+    private void migrateRandomSeed(final File shupFolder) throws IOException {
+        final File previousBasicProperties = new File(shupFolder, ShUpConfig.BASIC_PROPERTIES);
+        final File currentProxyProperties = new File(ShUpConfig.shanoirUploaderFolder, ShUpConfig.PROXY_PROPERTIES);
+        // An already existing proxy.properties is kept, so the seed it was encrypted with is kept as well
+        if (currentProxyProperties.exists() || !previousBasicProperties.exists()) {
+            return;
+        }
+        final Properties previousProperties = new Properties();
+        PropertiesUtil.loadPropertiesFromFile(previousProperties, previousBasicProperties);
+        final String previousSeed = previousProperties.getProperty(ShUpConfig.RANDOM_SEED);
+        // Weak legacy seeds are not migrated, a strong one is generated instead
+        if (previousSeed == null || previousSeed.length() < SEED_LENGTH) {
+            return;
+        }
+        initProperties(ShUpConfig.BASIC_PROPERTIES, ShUpConfig.basicProperties);
+        storeRandomSeed(previousSeed);
+        LOG.info("random.seed successfully migrated.");
     }
 
     private void copyPropertiesFile(final File srcDir, final File destDir, final String fileName) throws IOException {
@@ -264,12 +289,16 @@ public class InitialStartupState implements State {
         byte[] bytes = new byte[SEED_BYTES];
         new SecureRandom().nextBytes(bytes);
         String newSeed = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        ShUpConfig.basicProperties.setProperty(ShUpConfig.RANDOM_SEED, newSeed);
+        storeRandomSeed(newSeed);
+        return newSeed;
+    }
+
+    private void storeRandomSeed(final String randomSeed) throws IOException {
+        ShUpConfig.basicProperties.setProperty(ShUpConfig.RANDOM_SEED, randomSeed);
         final File basicProps = new File(ShUpConfig.shanoirUploaderFolder, ShUpConfig.BASIC_PROPERTIES);
         try (OutputStream out = new FileOutputStream(basicProps)) {
             ShUpConfig.basicProperties.store(out, "basic.properties");
         }
-        return newSeed;
     }
 
     /**
